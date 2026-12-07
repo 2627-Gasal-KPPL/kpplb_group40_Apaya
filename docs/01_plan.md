@@ -1,7 +1,7 @@
 # Project Plan: Flashcard Apaya
 
 ## Problem and Users
-Students had been struggling to memorize english vocabulary. 
+Students have been struggling to memorize english vocabulary. 
 
 The app is for student who use a laptop
 
