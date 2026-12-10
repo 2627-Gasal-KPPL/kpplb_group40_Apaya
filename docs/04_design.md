@@ -15,7 +15,6 @@
 | `quiz` | Start a weighted random quiz using the active deck | `quiz` | 
 | `quiz <deck number>` | Start a weighted random quiz using a specific deck | `quiz 1` | 
 | `quiz all` | Start a weighted random quiz combining all decks | `quiz all` | 
-| `help` | Display all available commands | `help` | 
 | `exit` | Close the application | `exit` | 
 
 ## Data Storage
