@@ -1,0 +1,17 @@
+{
+  "decks": [
+    {
+      "name": "toefl",
+      "cards": [
+        {
+          "word": "fleeting",
+          "meanings": [
+            "sementara",
+            "cepat berlalu"
+          ],
+          "mastery_score": 0
+        }
+      ]
+    }
+  ]
+}
