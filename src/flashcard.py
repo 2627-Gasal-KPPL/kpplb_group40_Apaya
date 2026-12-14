@@ -10,6 +10,7 @@ MAX_SCORE = 10
 def normalize(text: str) -> str:
     return " ".join(text.split()).lower()
 
+
 def _is_valid_data(data) -> bool:
     if not isinstance(data, dict) or not isinstance(data.get("decks"), list):
         return False
@@ -127,6 +128,7 @@ def has_active_deck(data: dict, active_index: int | None) -> bool:
         return False
     return True
 
+
 def format_card(number: int, card: dict) -> str:
     meanings_str = "; ".join(card["meanings"])
     return f"{number}. {card['word']} - {meanings_str} (Mastery: {card['mastery_score']})"
@@ -161,6 +163,84 @@ def add_card(data: dict, active_index: int | None) -> None:
     print(f"Card {len(deck['cards'])} added to {deck['name']}: {word} = {'; '.join(meanings)}")
 
 
+def list_cards(data: dict, active_index: int | None) -> None:
+    if not has_active_deck(data, active_index):
+        return
+
+    cards = data["decks"][active_index]["cards"]
+    if not cards:
+        print("This deck is empty")
+        return
+
+    for i, card in enumerate(cards, start=1):
+        print(format_card(i, card))
+
+
+def edit_card(data: dict, active_index: int | None, number_str: str) -> None:
+    if not has_active_deck(data, active_index):
+        return
+
+    clean_num = number_str.strip()
+    if not clean_num.isdigit():
+        print("Please enter a number")
+        return
+
+    cards = data["decks"][active_index]["cards"]
+    index = int(clean_num) - 1
+    if not (0 <= index < len(cards)):
+        print("Card not found")
+        return
+
+    card = cards[index]
+    print(f"Current: {card['word']} = {'; '.join(card['meanings'])}")
+
+    try:
+        raw_word = input("New word (leave empty to keep): ")
+        raw_meanings = input("New meaning (separate with ;, leave empty to keep): ")
+    except (KeyboardInterrupt, EOFError):
+        print()
+        return
+
+    new_word = " ".join(raw_word.split())
+    if new_word and normalize(new_word) != normalize(card["word"]):
+        if any(normalize(c["word"]) == normalize(new_word) for i, c in enumerate(cards) if i != index):
+            print("Word already exists in this deck")
+            return
+
+    if raw_meanings.strip():
+        parsed_meanings = parse_meanings(raw_meanings)
+        if not parsed_meanings:
+            print("Meaning cannot be empty")
+            return
+        card["meanings"] = parsed_meanings
+
+    if new_word:
+        card["word"] = new_word
+
+    save_data(DATA_FILE, data)
+    print(f"Card {index + 1} updated")
+
+
+def delete_card(data: dict, active_index: int | None, number_str: str) -> None:
+    if not has_active_deck(data, active_index):
+        return
+
+    clean_num = number_str.strip()
+    if not clean_num.isdigit():
+        print("Please enter a number")
+        return
+
+    cards = data["decks"][active_index]["cards"]
+    index = int(clean_num) - 1
+    if not (0 <= index < len(cards)):
+        print("Card not found")
+        return
+
+    cards.pop(index)
+    save_data(DATA_FILE, data)
+    print(f"Card {index + 1} deleted")
+
+
 def search_cards(data: dict, active_index: int | None, keyword: str) -> None:
     clean_keyword = keyword.strip().lower()
     if not clean_keyword:
@@ -183,6 +263,104 @@ def search_cards(data: dict, active_index: int | None, keyword: str) -> None:
     for i, card in found_cards:
         print(format_card(i, card))
 
+
+def update_mastery(card: dict, is_correct: bool) -> None:
+    if is_correct:
+        card["mastery_score"] = min(MAX_SCORE, card["mastery_score"] + 1)
+    else:
+        card["mastery_score"] = max(MIN_SCORE, card["mastery_score"] - 1)
+
+
+def pick_weighted_cards(cards: list[dict], count: int) -> list[dict]:
+    pool = list(cards)
+    selected: list[dict] = []
+    target = min(count, len(pool))
+
+    for _ in range(target):
+        weights = [max(1, (MAX_SCORE + 1) - c["mastery_score"]) for c in pool]
+        chosen_idx = random.choices(range(len(pool)), weights=weights, k=1)[0]
+        selected.append(pool.pop(chosen_idx))
+
+    return selected
+
+
+def prompt_add_meaning(card: dict, guess: str, filepath: str, data: dict) -> None:
+    clean_guess = " ".join(guess.split())
+    if not clean_guess:
+        return
+
+    if any(normalize(m) == normalize(clean_guess) for m in card["meanings"]):
+        return
+
+    try:
+        choice = input(f"Add '{clean_guess}' as a new meaning? (y/n): ").strip().lower()
+    except (KeyboardInterrupt, EOFError):
+        print()
+        return
+
+    if choice == "y":
+        card["meanings"].append(clean_guess)
+        save_data(filepath, data)
+        print(f"Added '{clean_guess}' as a new meaning")
+
+
+def _run_quiz_session(data: dict, cards: list[dict]) -> None:
+    try:
+        qty_str = input("How many questions? ").strip()
+    except (KeyboardInterrupt, EOFError):
+        print()
+        return
+
+    if not qty_str.isdigit() or int(qty_str) <= 0:
+        print("Please enter a number greater than 0")
+        return
+
+    num_questions = int(qty_str)
+    if num_questions > len(cards):
+        num_questions = len(cards)
+        print(f"Only {num_questions} cards, quiz uses {num_questions} questions")
+
+    quiz_cards = pick_weighted_cards(cards, num_questions)
+    score = 0
+    answered = 0
+
+    for i, card in enumerate(quiz_cards, start=1):
+        print(f"\n[{i}/{num_questions}] Word: {card['word']}")
+        try:
+            raw_answer = input("Meaning (or 'quit' to stop): ")
+        except (KeyboardInterrupt, EOFError):
+            print()
+            break
+
+        if normalize(raw_answer) == "quit":
+            break
+
+        answered += 1
+        norm_answer = normalize(raw_answer)
+        accepted_meanings = [normalize(m) for m in card["meanings"]]
+
+        if norm_answer and norm_answer in accepted_meanings:
+            print("Correct!")
+            score += 1
+            update_mastery(card, True)
+            save_data(DATA_FILE, data)
+        else:
+            print(f"Wrong. Accepted meanings: {'; '.join(card['meanings'])}")
+            update_mastery(card, False)
+            save_data(DATA_FILE, data)
+            if norm_answer:
+                prompt_add_meaning(card, raw_answer, DATA_FILE, data)
+
+    print(f"\nQuiz finished! Score: {score}/{answered}")
+
+
+def run_all_quiz(data: dict) -> None:
+    all_cards = [card for deck in data["decks"] for card in deck["cards"]]
+    if not all_cards:
+        print("No flashcards available")
+        return
+
+    _run_quiz_session(data, all_cards)
 
 
 def main() -> None:
@@ -228,9 +406,23 @@ def main() -> None:
         elif cmd == "add":
             add_card(data, active_index)
 
+        elif cmd == "cards":
+            list_cards(data, active_index)
+
+        elif cmd == "edit":
+            edit_card(data, active_index, arg)
+
+        elif cmd == "delete":
+            delete_card(data, active_index, arg)
+
         elif cmd == "search":
             search_cards(data, active_index, arg)
-    
+
+        elif cmd == "quiz":
+            clean_arg = arg.strip()
+            if clean_arg.lower() == "all":
+                run_all_quiz(data)
+
         else:
             print("Unknown command")
 

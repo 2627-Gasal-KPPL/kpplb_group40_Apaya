@@ -9,6 +9,41 @@
             "sementara",
             "cepat berlalu"
           ],
+          "mastery_score": 1
+        },
+        {
+          "word": "Create",
+          "meanings": [
+            "Membuat",
+            "Buat"
+          ],
+          "mastery_score": 1
+        },
+        {
+          "word": "Clear",
+          "meanings": [
+            "Jernih",
+            "Jelas"
+          ],
+          "mastery_score": 0
+        }
+      ]
+    },
+    {
+      "name": "Wordle",
+      "cards": [
+        {
+          "word": "Route",
+          "meanings": [
+            "Rute"
+          ],
+          "mastery_score": 1
+        },
+        {
+          "word": "Bread",
+          "meanings": [
+            "Roti"
+          ],
           "mastery_score": 0
         }
       ]
