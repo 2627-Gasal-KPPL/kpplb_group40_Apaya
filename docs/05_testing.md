@@ -70,6 +70,6 @@
 
 ## Summary
 
-51 test cases. Run 1: 46 pass, 6 fail
+52 test cases. Run 1: 46 pass, 6 fail
 All 6 failures (T27-T32, R8) have one cause: the `quiz` command in `main()` only handles `quiz all`, and `run_deck_quiz()` from the design does not exist yet
 Run 2: all 52 pass.
