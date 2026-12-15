@@ -362,6 +362,13 @@ def run_all_quiz(data: dict) -> None:
 
     _run_quiz_session(data, all_cards)
 
+def run_deck_quiz(data: dict, deck_index: int) -> None:
+    cards = data["decks"][deck_index]["cards"]
+    if not cards:
+        print("This deck is empty")
+        return
+
+    _run_quiz_session(data, cards)
 
 def main() -> None:
     data = load_data(DATA_FILE)
@@ -422,6 +429,13 @@ def main() -> None:
             clean_arg = arg.strip()
             if clean_arg.lower() == "all":
                 run_all_quiz(data)
+            elif clean_arg == "":
+                if has_active_deck(data, active_index):
+                    run_deck_quiz(data, active_index)
+            else:
+                deck_index = select_deck(data, clean_arg)
+                if deck_index is not None:
+                    run_deck_quiz(data, deck_index)
 
         else:
             print("Unknown command")
